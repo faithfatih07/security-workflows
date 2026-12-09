@@ -40,9 +40,15 @@ with:
 
 ## Releasing
 
-Callers pin an exact tag such as `@v1.0.0`; Dependabot proposes upgrades.
-`validate-engine.yml` runs the engine from the same commit on every push and
-pull request to `security-engine`, so changes are tested before they are tagged.
+Callers pin the engine to a **commit SHA** with the version in a comment:
+
+```yaml
+uses: faithfatih07/security-workflows/.github/workflows/reusable-security.yml@90383f1162acd140293a89555764e7d5d5b109b0 # v1.0.0
+```
+
+To release a new version: merge into `security-engine` (the PR run validates
+the engine from the same commit), create a GitHub release tag `vX.Y.Z` on the
+merge commit, and update callers' SHA (Dependabot does this once tags exist).
 
 A passing gate means the scanners ran and found nothing above the thresholds.
 It does not prove the project is free of vulnerabilities.
