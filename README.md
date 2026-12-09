@@ -1,24 +1,48 @@
-# Shared Security Engine
+# Shared Security Engine (v1)
 
-Reusable GitHub Actions workflow used by the language-agnostic project starter template.
+Reusable GitHub Actions workflow that every project calls instead of copying
+scanner definitions. Projects start from the `project-template` branch.
 
-## Execution model
+## What runs
 
-- Trivy and Semgrep run on GitHub-hosted Ubuntu.
-- For public repositories, their SARIF files are uploaded to GitHub Code Scanning.
-- For private repositories without GitHub Code Security, their SARIF files are uploaded as Actions artifacts.
-- CodeQL runs on GitHub-hosted Ubuntu for public repositories.
-- CodeQL CLI can run on the organization Mac self-hosted runner for private repositories only when a valid GitHub Code Security license is available and `CODEQL_PRIVATE_LICENSED=true` is set.
-- A private repository without that license skips CodeQL. A self-hosted runner does not bypass the CodeQL license terms.
+| Job | Public repo | Private repo | Fails the gate when |
+|---|---|---|---|
+| Gitleaks (full git history) | ✅ | ✅ | a secret is found in any commit |
+| Trivy (dependencies, misconfig, secrets) | ✅ | ✅ | a fixable CRITICAL/HIGH issue is found |
+| Semgrep (`p/default p/secrets`) | ✅ | ✅ | any rule matches |
+| CodeQL (`security-extended`) | ✅ GitHub-hosted | ⏭ skipped | any analysis error |
+| **Security gate** | ✅ | ✅ | any applicable job above did not succeed |
 
-## Local Gitleaks protection
+Findings are printed in each run's **Summary** page, so you do not need to
+download reports. Public repositories also upload SARIF to Code Scanning.
 
-The project template contains `.pre-commit-config.yaml` for Gitleaks. Developers install `pre-commit` and `gitleaks` locally, then run `pre-commit install` once per clone.
+## Design decisions
 
-## Branch protection
+- **Every third-party action is pinned to a commit SHA.** Tags can be moved;
+  in March 2026 almost every `aquasecurity/trivy-action` tag was repointed to
+  credential-stealing code. Dependabot in calling repos keeps the SHAs current.
+- **Semgrep and Gitleaks versions are pinned**; the Gitleaks binary is checked
+  against its SHA-256.
+- **CodeQL is skipped on private repositories.** Code scanning on private code
+  needs GitHub Team/Enterprise with GitHub Code Security. The earlier
+  self-hosted Mac runner path was removed: it was not licensed for this use,
+  its `X64` label never matched the Apple-silicon Mac, and it executed CI code
+  on the machine that holds local databases and secrets.
+- Repository visibility is read from the API, so scheduled runs behave correctly.
 
-The reusable workflow exposes a final check named `security / Security gate`. It verifies the applicable scanner jobs completed. It does not fail only because a SARIF finding exists. Repository owners should require this status check in a branch ruleset. To block on specific findings, configure the relevant scanner thresholds or GitHub Code Scanning merge protection where licensed.
+## Inputs (optional)
 
-## Runner safety
+```yaml
+with:
+  semgrep-configs: "p/default p/secrets"   # space-separated rulesets
+  trivy-severity: "CRITICAL,HIGH"
+```
 
-The private CodeQL job targets a runner with labels `self-hosted`, `macOS`, `X64`, and `codeql`. Restrict the organization runner group to intended private repositories. Never allow untrusted public forks to execute on a personal Mac runner.
+## Releasing
+
+Callers pin an exact tag such as `@v1.0.0`; Dependabot proposes upgrades.
+`validate-engine.yml` runs the engine from the same commit on every push and
+pull request to `security-engine`, so changes are tested before they are tagged.
+
+A passing gate means the scanners ran and found nothing above the thresholds.
+It does not prove the project is free of vulnerabilities.
