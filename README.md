@@ -1,72 +1,42 @@
-# Universal Project Starter
+# Project Security Template
 
-A minimal, language-agnostic GitHub starter template for web apps, APIs, Python, Unity, scripts, and other projects.
+Starter files for a new repository. They connect the project to the shared
+security engine and stop secrets from being committed.
 
 ## Included
 
-- A generic `.gitignore`.
-- A GitHub Actions workflow that calls the shared security engine.
-- A local Gitleaks pre-commit configuration.
+| File | Purpose |
+|---|---|
+| `.github/workflows/security.yml` | Calls the shared engine (`@v1.0.0`) on pushes, pull requests, weekly and on demand |
+| `.github/dependabot.yml` | Weekly updates for pinned Actions, including the engine version |
+| `.pre-commit-config.yaml` | Gitleaks, private-key detection and a 1 MB file-size limit before every commit |
+| `.gitignore` | Secrets (`.env`), keys, databases, backups, Python/Node/Xcode/Unity build output |
 
-## Automatic security checks
-
-The shared workflow runs when:
-- A pull request is opened or updated for any target branch.
-- Changes are pushed to any branch.
-- You manually start the workflow from the Actions tab.
-
-Weekly scheduled scans are disabled to avoid running on inactive repositories.
-
-### Public repositories
-
-Trivy, Semgrep, and CodeQL run automatically. Their SARIF results are uploaded to GitHub Code Scanning.
-
-### Private repositories without GitHub Code Security
-
-Trivy and Semgrep run automatically on GitHub-hosted Ubuntu runners. Their SARIF reports are saved as Actions artifacts for 14 days.
-
-CodeQL is skipped. **Using the CodeQL CLI on a self-hosted Mac does not remove GitHub's CodeQL licensing restrictions for private/closed-source code in automated CI/CD.** A self-hosted runner is not a license workaround.
-
-### Private repositories with a valid GitHub Code Security license
-
-The workflow can also run CodeQL CLI on the organization Mac runner. The organization or repository must have the Actions variable `CODEQL_PRIVATE_LICENSED=true`, and the runner must be online and available to that repository.
-
-The runner must have these labels:
-`self-hosted`, `macOS`, `X64`, `codeql`.
-
-The runner's PATH must include the CodeQL CLI executable. The workflow checks `codeql version` before starting. Temporary CodeQL databases and SARIF files are removed at the end of each job.
-
-## Local secret protection (macOS)
-
-The `.pre-commit-config.yaml` file configures Gitleaks to check staged changes before each Git commit.
-
-Install the tools and enable the hook **once per local project clone**:
+## One-time setup per clone (macOS)
 
 ```bash
 brew install pre-commit gitleaks
 pre-commit install
 ```
 
-After that, Gitleaks runs automatically before commits. This is an extra local safety net; Trivy also checks for secrets after code is pushed.
+## One-time setup per repository on GitHub
 
-## Protect the main branch
+Repository settings are not copied by templates. After the first workflow run:
 
-Template files are copied into new repositories, but GitHub repository settings such as branch rulesets and runner access policies are **not** copied.
+1. **Settings → Rules → Rulesets → New branch ruleset**, target `main`.
+2. Enable **Require status checks to pass** and add `security / Security gate`.
+3. Enable **Block force pushes** and **Restrict deletions**.
 
-After creating a repository from this template, open **Settings → Rulesets → New branch ruleset** and target `main`. Enable:
-- **Require a pull request before merging**.
-- **Require status checks to pass before merging**, then select `security / Security gate` after the first workflow run.
+Private repositories need GitHub Pro (included in the Student Developer Pack)
+for rulesets.
 
-The Security gate verifies that the applicable scanners completed. It does not by itself fail solely because a scanner reported a finding. On private repositories without GitHub Code Security, Trivy and Semgrep SARIF reports are available as Actions artifacts rather than Code Scanning alerts.
+## What the engine checks
 
-For an organization Mac runner, restrict its runner group to the private repositories that should use it. Do not expose a personal self-hosted runner to public repositories or untrusted external contributors.
+Gitleaks (full history), Trivy (fixable CRITICAL/HIGH), Semgrep, and CodeQL on
+public repositories only. Results appear on each run's **Summary** page.
+Details: [security-engine branch](https://github.com/faithfatih07/security-workflows/tree/security-engine).
 
-## Shared engine
+## If a secret is committed anyway
 
-The reusable security engine is maintained in [faithfatih07/security-workflows](https://github.com/faithfatih07/security-workflows), on the `security-engine` branch. New runs fetch the current engine from that branch, so engine updates are shared across repositories that call it.
-
-The shared repository is public so private repositories in an organization can call it, provided the organization's Actions policy allows public reusable workflows.
-
-## Important
-
-A successful scan means the tools ran; it does not prove the project is vulnerability-free. CodeQL supports only specific languages; unsupported languages are not analyzed.
+Revoke and rotate the secret first; removing it from Git comes second, because
+anyone who saw the commit may already have it.

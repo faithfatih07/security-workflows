@@ -34,3 +34,24 @@ UserSettings/
 
 # Rust
 /target/
+
+# Apple / Xcode
+xcuserdata/
+DerivedData/
+*.xcuserstate
+.swiftpm/
+*.xcarchive/
+
+# Keys, certificates and provisioning
+*.pem
+*.key
+*.p8
+*.p12
+*.mobileprovision
+
+# Local data that must never be committed
+backups/
+*.dump
+*.sqlite
+*.sqlite3
+*.db

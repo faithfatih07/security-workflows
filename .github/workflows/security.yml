@@ -5,14 +5,19 @@ on:
     branches: ["**"]
   push:
     branches: ["**"]
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC: catches new CVEs in unchanged dependencies
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
-  pull-requests: read
   security-events: write
+
+concurrency:
+  group: security-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 
 jobs:
   security:
-    uses: faithfatih07/security-workflows/.github/workflows/reusable-security.yml@security-engine
+    uses: faithfatih07/security-workflows/.github/workflows/reusable-security.yml@v1.0.0
