@@ -7,8 +7,8 @@ security engine and stop secrets from being committed.
 
 | File | Purpose |
 |---|---|
-| `.github/workflows/security.yml` | Calls the shared engine (`@v1.0.0`) on pushes, pull requests, weekly and on demand |
-| `.github/dependabot.yml` | Weekly updates for pinned Actions, including the engine version |
+| `.github/workflows/security.yml` | Calls the shared engine (pinned to a commit SHA, v1.0.0) on pushes, pull requests, weekly and on demand |
+| `.github/dependabot.yml` | Weekly updates for pinned Actions, and the engine once it has release tags |
 | `.pre-commit-config.yaml` | Gitleaks, private-key detection and a 1 MB file-size limit before every commit |
 | `.gitignore` | Secrets (`.env`), keys, databases, backups, Python/Node/Xcode/Unity build output |
 

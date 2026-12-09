@@ -20,4 +20,4 @@ concurrency:
 
 jobs:
   security:
-    uses: faithfatih07/security-workflows/.github/workflows/reusable-security.yml@v1.0.0
+    uses: faithfatih07/security-workflows/.github/workflows/reusable-security.yml@90383f1162acd140293a89555764e7d5d5b109b0 # security-engine v1.0.0
